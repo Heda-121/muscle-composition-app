@@ -25,7 +25,7 @@ def _delta(actual, anterior, dec: int, unidad: str):  # Calcula la variación re
     return f"{float(actual) - float(anterior):+.{dec}f}{unidad}"  # Formatea con signo (+ o -) y decimales
 
 
-def mostrar(  # Función principal traida  desde app.py para la vista Evolución
+def mostrar(  # Función principal invocada desde app.py para la vista Evolución
     df_pacientes: pd.DataFrame,
     df_eval: pd.DataFrame,
     paciente: pd.Series,
@@ -66,21 +66,31 @@ def mostrar(  # Función principal traida  desde app.py para la vista Evolución
         default=["Peso (kg)", "Masa muscular (kg)", "% Grasa"],
     )
 
-    if seleccion:  # Dibuja la gráfica solo si hay al menos una variable seleccionada
-        fig, ax = plt.subplots(figsize=(10, 4))  # Crea figura y eje de Matplotlib
+    if seleccion:  # Dibuja un subgráfico por variable para no aplastar escalas distintas
+        fig, axes = plt.subplots(1, len(seleccion), figsize=(5 * len(seleccion), 4), squeeze=False)  # Crea paneles horizontales
         eje_x = df_hist["fecha_dt"].dt.strftime("%Y-%m-%d")  # Etiquetas de fecha en el eje horizontal
-        for etq in seleccion:  # Traza una línea por cada variable elegida
-            campo = opciones_graf[etq]
-            if campo in df_hist.columns:
-                ax.plot(eje_x, pd.to_numeric(df_hist[campo], errors="coerce"), marker="o", linewidth=2, label=etq)
 
-        ax.set_title(f"Evolución — {paciente.get('nombre_completo', 'Paciente')}")  # Título de la gráfica
-        ax.set_xlabel("Fecha")  # Etiqueta eje X
-        ax.set_ylabel("Valor")  # Etiqueta eje Y
-        ax.grid(True, linestyle="--", alpha=0.4)  # Cuadrícula suave de apoyo
-        ax.legend()  # Leyenda de series
-        ax.tick_params(axis="x", rotation=25)  # Rota las fechas para evitar choques
-        fig.tight_layout()  # Ajusta márgenes automáticamente
+        for idx, etq in enumerate(seleccion):  # Recorre cada variable seleccionada
+            ax = axes[0][idx]  # Selecciona el subgráfico correspondiente
+            campo = opciones_graf[etq]  # Obtiene el nombre de columna en el DataFrame
+            if campo in df_hist.columns:  # Verifica que la columna exista
+                serie = pd.to_numeric(df_hist[campo], errors="coerce")  # Convierte valores a numérico
+                ax.plot(eje_x, serie, marker="o", linewidth=2.2, label=etq)  # Traza la curva con marcadores
+                for x_val, y_val in zip(eje_x, serie):  # Agrega el valor numérico sobre cada punto
+                    if pd.notna(y_val):
+                        ax.annotate(f"{y_val:.1f}", (x_val, y_val), textcoords="offset points", xytext=(0, 7), ha="center", fontsize=8)
+
+                if serie.notna().any():  # Ajusta el zoom del eje Y al rango real de la variable
+                    margen = max((serie.max() - serie.min()) * 0.2, 0.3)
+                    ax.set_ylim(serie.min() - margen, serie.max() + margen)
+
+            ax.set_title(etq)  # Título del subgráfico
+            ax.set_xlabel("Fecha")  # Etiqueta eje X
+            ax.grid(True, linestyle="--", alpha=0.4)  # Cuadrícula suave de apoyo
+            ax.tick_params(axis="x", rotation=25)  # Rota las fechas para evitar choques
+
+        fig.suptitle(f"Evolución — {paciente.get('nombre_completo', 'Paciente')}")  # Título general de la figura
+        fig.tight_layout()  # Ajusta márgenes y separación entre gráficos
         st.pyplot(fig)  # Renderiza la figura en Streamlit
         plt.close(fig)  # Libera memoria de la figura
 

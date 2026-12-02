@@ -5,11 +5,11 @@ from vistas import inicio, pacientes, nueva_evaluacion, evolucion  # Importa los
 
 # 1. Configuración general de la página
 st.set_page_config(
-    aplicar_estilos(),  # Aplica los estilos CSS definidos en estilos.py
     page_title="BioTrack | Composición Corporal",  # Título en la pestaña del navegador
     page_icon="🧬",  # Ícono de la pestaña
     layout="wide"  # Usa todo el ancho disponible de la pantalla
 )
+aplicar_estilos()
 
 # 2. Lectura de la base de datos en Excel
 RUTA_EXCEL = "base_datos_composicion_corporal.xlsx"  # Ruta del archivo Excel

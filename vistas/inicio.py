@@ -50,7 +50,7 @@ def construir_mapa_svg(ultima_eval):
     c_p_der = colores.get(est_p_der, "#64748B")
     c_p_izq = colores.get(est_p_izq, "#64748B")
 
-    return f"""
+    html = f"""
     <div style="display:flex; flex-direction:column; align-items:center; background:#131C31; padding:22px 16px; border-radius:14px; border:1px solid #1E293B; box-shadow: 0 4px 12px rgba(0,0,0,0.25);">
         <svg width="240" height="350" viewBox="0 0 240 350">
             <defs>
@@ -59,61 +59,43 @@ def construir_mapa_svg(ultima_eval):
                     <feComposite in="SourceGraphic" in2="blur" operator="over" />
                 </filter>
             </defs>
-
-            <!-- Cabeza y cuello -->
             <ellipse cx="120" cy="32" rx="18" ry="22" fill="#334155" stroke="#475569" stroke-width="1.5" />
             <path d="M 110 52 L 130 52 L 134 66 L 106 66 Z" fill="#334155" />
-
-            <!-- Brazo Derecho (izquierda visual) -->
             <g style="cursor:pointer;" filter="url(#glow)">
                 <title>Brazo Derecho: {est_b_der}</title>
-                <path d="M 73 72 C 56 75, 50 92, 46 125 L 40 172 C 39 179, 49 181, 52 174 L 62 132 L 70 98 Z"
-                      fill="{c_b_der}" stroke="#0B1120" stroke-width="2" />
+                <path d="M 73 72 C 56 75, 50 92, 46 125 L 40 172 C 39 179, 49 181, 52 174 L 62 132 L 70 98 Z" fill="{c_b_der}" stroke="#0B1120" stroke-width="2" />
             </g>
-
-            <!-- Tronco anatómico (pecho, abdomen y cadera) -->
             <g style="cursor:pointer;" filter="url(#glow)">
                 <title>Tronco: {est_tronco}</title>
-                <path d="M 75 70 Q 120 62 165 70 L 158 122 L 152 176 Q 120 186 88 176 L 82 122 Z"
-                      fill="{c_tronco}" stroke="#0B1120" stroke-width="2" />
-                <!-- Líneas guía sutiles de pectoral y línea alba -->
-                <path d="M 88 102 Q 104 108 118 102 M 122 102 Q 136 108 152 102 M 120 105 L 120 168"
-                      stroke="#0B1120" stroke-width="1.2" stroke-opacity="0.35" fill="none" />
+                <path d="M 75 70 Q 120 62 165 70 L 158 122 L 152 176 Q 120 186 88 176 L 82 122 Z" fill="{c_tronco}" stroke="#0B1120" stroke-width="2" />
+                <path d="M 88 102 Q 104 108 118 102 M 122 102 Q 136 108 152 102 M 120 105 L 120 168" stroke="#0B1120" stroke-width="1.2" stroke-opacity="0.35" fill="none" />
             </g>
-
-            <!-- Brazo Izquierdo (derecha visual) -->
             <g style="cursor:pointer;" filter="url(#glow)">
                 <title>Brazo Izquierdo: {est_b_izq}</title>
-                <path d="M 167 72 C 184 75, 190 92, 194 125 L 200 172 C 201 179, 191 181, 188 174 L 178 132 L 170 98 Z"
-                      fill="{c_b_izq}" stroke="#0B1120" stroke-width="2" />
+                <path d="M 167 72 C 184 75, 190 92, 194 125 L 200 172 C 201 179, 191 181, 188 174 L 178 132 L 170 98 Z" fill="{c_b_izq}" stroke="#0B1120" stroke-width="2" />
             </g>
-
-            <!-- Pierna Derecha -->
             <g style="cursor:pointer;" filter="url(#glow)">
                 <title>Pierna Derecha: {est_p_der}</title>
-                <path d="M 88 182 L 117 185 L 113 252 L 108 318 C 107 325, 93 325, 92 318 L 86 252 Z"
-                      fill="{c_p_der}" stroke="#0B1120" stroke-width="2" />
+                <path d="M 88 182 L 117 185 L 113 252 L 108 318 C 107 325, 93 325, 92 318 L 86 252 Z" fill="{c_p_der}" stroke="#0B1120" stroke-width="2" />
             </g>
-
-            <!-- Pierna Izquierda -->
             <g style="cursor:pointer;" filter="url(#glow)">
                 <title>Pierna Izquierda: {est_p_izq}</title>
-                <path d="M 123 185 L 152 182 L 154 252 L 148 318 C 147 325, 133 325, 132 318 L 127 252 Z"
-                      fill="{c_p_izq}" stroke="#0B1120" stroke-width="2" />
+                <path d="M 123 185 L 152 182 L 154 252 L 148 318 C 147 325, 133 325, 132 318 L 127 252 Z" fill="{c_p_izq}" stroke="#0B1120" stroke-width="2" />
             </g>
-
             <text x="45" y="198" fill="#64748B" font-size="11" font-weight="700" text-anchor="middle">DER</text>
             <text x="195" y="198" fill="#64748B" font-size="11" font-weight="700" text-anchor="middle">IZQ</text>
         </svg>
-
         <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top:8px; font-size:12px; color:#CBD5E1;">
             <span>🟢 Óptimo</span>
             <span>🟡 Atención</span>
             <span>🔴 Alerta</span>
             <span>🔵 Retención</span>
         </div>
+        <span style="font-size:11px; color:#64748b; margin-top:6px;">Pasa el cursor sobre cada segmento para ver su estado</span>
     </div>
     """
+    # Elimina sangrías y líneas vacías para que Markdown no lo interprete como bloque de código
+    return "\n".join(linea.strip() for linea in html.splitlines() if linea.strip())
 
 
 def mostrar(df_pacientes, df_eval, paciente, eval_paciente, ruta_excel):
