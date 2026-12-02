@@ -1,9 +1,11 @@
 import streamlit as st  # Importa Streamlit para la interfaz web
 import pandas as pd  # Importa Pandas para leer y filtrar el Excel
+from estilos import aplicar_estilos  # Importa la función de estilos CSS
 from vistas import inicio, pacientes, nueva_evaluacion, evolucion  # Importa los 4 archivos de la carpeta 'vistas'
 
 # 1. Configuración general de la página
 st.set_page_config(
+    aplicar_estilos(),  # Aplica los estilos CSS definidos en estilos.py
     page_title="BioTrack | Composición Corporal",  # Título en la pestaña del navegador
     page_icon="🧬",  # Ícono de la pestaña
     layout="wide"  # Usa todo el ancho disponible de la pantalla
@@ -50,7 +52,17 @@ with col_buscador:
 paciente = df_pacientes.loc[indice]  # Fila completa del paciente elegido
 eval_paciente = df_eval[df_eval["id_paciente"] == paciente["id_paciente"]]  # Evaluaciones solo de ese paciente
 
-st.sidebar.markdown(f"**Paciente activo:**  \n{paciente['nombre_completo']}")  # Muestra el nombre en el panel izquierdo
+st.sidebar.markdown(
+    f"""
+    <div class="ficha-sidebar">
+        <div style="color:#94a3b8; font-size:11px; text-transform:uppercase; letter-spacing:0.5px;">Paciente Activo</div>
+        <div style="color:#f8fafc; font-weight:700; font-size:15px; margin-bottom:4px;">{paciente['nombre_completo']}</div>
+        <div>🏅 {paciente['disciplina_deportiva']}</div>
+        <div>📋 {len(eval_paciente)} evaluaciones</div>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
 st.sidebar.write(f"Disciplina: {paciente['disciplina_deportiva']}")  # Muestra el deporte
 st.sidebar.write(f"Evaluaciones: {len(eval_paciente)}")  # Muestra cuántas mediciones tiene
 
