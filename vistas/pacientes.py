@@ -1,11 +1,10 @@
-import streamlit as st
 import openpyxl
+import streamlit as st
 
 
 def mostrar(df_pacientes, df_eval, paciente, eval_paciente, ruta_excel):
     st.subheader("👥 Gestión y Directorio de Pacientes")
 
-    # --- RESUMEN POBLACIONAL RÁPIDO ---
     if not df_pacientes.empty:
         m1, m2, m3 = st.columns(3)
         m1.metric("Total Pacientes", f"{len(df_pacientes)} registrados")
@@ -13,8 +12,8 @@ def mostrar(df_pacientes, df_eval, paciente, eval_paciente, ruta_excel):
         deporte_top = df_pacientes["disciplina_deportiva"].mode()[0]
         m3.metric("Disciplina Principal", deporte_top)
 
-    # --- FORMULARIO DE REGISTRO (EN EXPANDER PARA MANTENER LIMPIA LA PANTALLA) ---
-    with st.expander("➕ Registrar nuevo paciente", expanded=False):
+    # Si la base de datos está vacía, el formulario abre desplegado automáticamente
+    with st.expander("➕ Registrar nuevo paciente", expanded=df_pacientes.empty):
         with st.form("form_nuevo_paciente", clear_on_submit=True):
             col1, col2, col3 = st.columns(3)
             nuevo_nombre = col1.text_input("Nombre completo:", placeholder="Ej. Camila Torres")
@@ -29,7 +28,10 @@ def mostrar(df_pacientes, df_eval, paciente, eval_paciente, ruta_excel):
             boton_guardar = st.form_submit_button("💾 Guardar Paciente", type="primary")
 
         if boton_guardar:
-            docs_existentes = df_pacientes["documento"].astype(str).str.replace(".0", "", regex=False).tolist()
+            docs_existentes = (
+                df_pacientes["documento"].astype(str).str.replace(".0", "", regex=False).str.strip().tolist()
+                if not df_pacientes.empty else []
+            )
 
             if not nuevo_nombre.strip() or not nuevo_doc.strip():
                 st.error("⚠️ El nombre completo y el documento son obligatorios.")
@@ -50,9 +52,15 @@ def mostrar(df_pacientes, df_eval, paciente, eval_paciente, ruta_excel):
                         nueva_disp.strip() or "General"
                     ])
                     libro.save(ruta_excel)
+                    st.session_state["paciente_activo_id"] = nuevo_id
+                    st.toast(f"✅ {nuevo_nombre.strip()} registrado y activo.", icon="🎉")
+                    st.cache_data.clear()
                     st.rerun()
                 except PermissionError:
                     st.error("❌ Cierra el archivo Excel antes de guardar un paciente nuevo.")
+
+    if df_pacientes.empty:
+        return
 
     st.divider()
 
@@ -76,14 +84,13 @@ def mostrar(df_pacientes, df_eval, paciente, eval_paciente, ruta_excel):
 
     st.caption("💡 Haz clic en el cuadro izquierdo de cualquier fila para editar los datos de ese paciente.")
 
-    # on_select="rerun" permite detectar qué fila tocó el usuario en la tabla
     evento = st.dataframe(
         df_mostrar,
         use_container_width=True,
         hide_index=True,
         on_select="rerun",
         selection_mode="single-row",
-        column_config={  # Traduce los nombres técnicos de columnas a encabezados limpios con unidades
+        column_config={
             "id_paciente": st.column_config.NumberColumn("ID", width="small"),
             "nombre_completo": st.column_config.TextColumn("Nombre Completo", width="medium"),
             "documento": st.column_config.TextColumn("Documento"),
@@ -94,7 +101,7 @@ def mostrar(df_pacientes, df_eval, paciente, eval_paciente, ruta_excel):
         }
     )
 
-    # --- PANEL DE EDICIÓN AL SELECCIONAR UNA FILA ---
+    # --- PANEL DE EDICIÓN ---
     filas_seleccionadas = evento.selection.rows
     if filas_seleccionadas:
         fila_sel = df_mostrar.iloc[filas_seleccionadas[0]]
@@ -117,20 +124,31 @@ def mostrar(df_pacientes, df_eval, paciente, eval_paciente, ruta_excel):
                 guardar_edicion = st.form_submit_button("🔄 Actualizar Datos en Excel", type="primary")
 
             if guardar_edicion:
-                try:
-                    libro = openpyxl.load_workbook(ruta_excel)
-                    hoja = libro["Pacientes"]
-                    # Recorre las filas desde la 5 (donde empiezan los datos) buscando el ID exacto
-                    for num_fila in range(5, hoja.max_row + 1):
-                        if hoja.cell(row=num_fila, column=1).value == id_editar:
-                            hoja.cell(row=num_fila, column=2, value=ed_nombre.strip())
-                            hoja.cell(row=num_fila, column=3, value=ed_doc.strip())
-                            hoja.cell(row=num_fila, column=4, value=ed_sexo)
-                            hoja.cell(row=num_fila, column=5, value=int(ed_edad))
-                            hoja.cell(row=num_fila, column=6, value=round(float(ed_est), 1))
-                            hoja.cell(row=num_fila, column=7, value=ed_disp.strip() or "General")
-                            break
-                    libro.save(ruta_excel)
-                    st.rerun()
-                except PermissionError:
-                    st.error("❌ Cierra el archivo Excel antes de actualizar los datos.")
+                otros_docs = (
+                    df_pacientes[df_pacientes["id_paciente"] != id_editar]["documento"]
+                    .astype(str).str.replace(".0", "", regex=False).str.strip().tolist()
+                )
+                if not ed_nombre.strip() or not ed_doc.strip():
+                    st.error("⚠️ El nombre y el documento no pueden quedar vacíos.")
+                elif ed_doc.strip() in otros_docs:
+                    st.warning("⚠️ Ese número de documento ya pertenece a otro paciente.")
+                else:
+                    try:
+                        libro = openpyxl.load_workbook(ruta_excel)
+                        hoja = libro["Pacientes"]
+                        for num_fila in range(5, hoja.max_row + 1):
+                            val_celda = hoja.cell(row=num_fila, column=1).value
+                            if val_celda is not None and int(val_celda) == id_editar:
+                                hoja.cell(row=num_fila, column=2, value=ed_nombre.strip())
+                                hoja.cell(row=num_fila, column=3, value=ed_doc.strip())
+                                hoja.cell(row=num_fila, column=4, value=ed_sexo)
+                                hoja.cell(row=num_fila, column=5, value=int(ed_edad))
+                                hoja.cell(row=num_fila, column=6, value=round(float(ed_est), 1))
+                                hoja.cell(row=num_fila, column=7, value=ed_disp.strip() or "General")
+                                break
+                        libro.save(ruta_excel)
+                        st.toast(f"🔄 Datos de {ed_nombre.strip()} actualizados.", icon="✅")
+                        st.cache_data.clear()
+                        st.rerun()
+                    except PermissionError:
+                        st.error("❌ Cierra el archivo Excel antes de actualizar los datos.")
