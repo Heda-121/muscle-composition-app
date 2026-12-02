@@ -1,4 +1,4 @@
-# MUscle-composition-app
+# Muscle-composition-app
 LexCorpus — Control de Composición Corporal
 LexCorpus es una aplicación web desarrollada en Python con Streamlit para gestionar pacientes y registrar evaluaciones de composición corporal de forma ágil y estructurada. Está pensada para mantener el contexto del paciente activo en toda la navegación y facilitar tanto el control diario como el seguimiento histórico.
 
